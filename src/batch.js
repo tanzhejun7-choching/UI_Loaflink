@@ -47,13 +47,14 @@ export function clearJob(format) {
 }
 export function startJob(format, rows, decision) {
   if (jobs.get(format)?.running) return;
+  const batchId = crypto.randomUUID();
   let processed = 0;
-  publish(format, { rows, processed, running: true });
+  publish(format, { id: batchId, rows, processed, running: true });
   function step() {
     const row = rows[processed];
     let outcome = {};
     if (!row.error) {
-      try { outcome = createItem(format, row.url, row.options, decision); }
+      try { outcome = createItem(format, row.url, row.options, decision, batchId); }
       catch (err) { outcome.error = err.message; }
     }
     if (outcome.reused) {
@@ -64,7 +65,7 @@ export function startJob(format, rows, decision) {
     rows = rows.slice();
     rows[processed++] = { ...row, ...outcome };
     const running = processed < rows.length;
-    publish(format, { rows, processed, running });
+    publish(format, { id: batchId, rows, processed, running });
     if (running) timers.set(format, window.setTimeout(step, Math.max(45, Math.min(350, 8000 / rows.length))));
   }
   timers.set(format, window.setTimeout(step, 350));

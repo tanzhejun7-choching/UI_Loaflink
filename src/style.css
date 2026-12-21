@@ -2495,6 +2495,8 @@ td {
 .bulk-status[data-status="Processing"] { background: #ffdfaf; }
 .bulk-status[data-status="Created"], .bulk-status[data-status="Reused"] { color: #155b46; }
 .demo-history-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.history-select, .bulk-skip-matches { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
+.history-bulk-download { margin: 8px 0 14px; }
 
 .duplicate-prompt {
   width: min(92vw, 620px);
@@ -2600,3 +2602,13 @@ td {
   .integration-form > label, .integration-form > button { flex-basis: 100%; }
   .integration-status { margin-left: 0; }
 }
+
+.history-view-toggle { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.history-view-toggle button { min-height: 46px; padding: 9px 18px; }
+.history-view-toggle button[aria-pressed="true"] { border-color: var(--teal-dark); background: var(--green); color: var(--teal-dark); }
+.history-batches { display: grid; gap: 14px; margin: 18px 0 24px; }
+.history-batch { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(180px, 1fr) minmax(150px, .7fr); align-items: center; gap: 14px 24px; width: 100%; min-height: 88px; padding: 18px 22px; text-align: left; }
+.history-batch strong { font-size: 1.1rem; }
+.history-batch span { font-size: .96rem; font-weight: 500; }
+.history-back { margin: 8px 0 18px; }
+@media (max-width: 650px) { .history-batch { grid-template-columns: 1fr; gap: 7px; min-height: 0; padding: 16px; } }
