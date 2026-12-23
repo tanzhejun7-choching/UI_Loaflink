@@ -61,7 +61,7 @@ export function designDefaults(type) {
 const choices = {
   pathStyle: ['automatic','destination','title','custom'], copyFormat: ['link','title-link'],
   pattern: ['square','round','dot'], corners: ['square','round','cat'], height: ['short','standard','tall'],
-  color: ['#6b321d','#007c70','#c44412','#175bc4','#000000'], frame: ['none','border','cat'],
+  color: ['#6b321d','#007c70','#c44412','#175bc4','#000000'], frame: ['none','border'],
   caption: ['none','text','pill','arrow'],
 };
 export function validate(type, url, options) {

@@ -46,7 +46,7 @@ const features = [
     image: 'cat-account-profile-seated.png',
     imageScale: 0.94,
     title: 'Set Up Your Account',
-    description: 'Create a test account or try the Google demo. Open Account to save your display name, picture, and personal details in this browser.',
+    description: 'Create a test account or try the Google demo. Open Account to save your display name and personal details in this browser.',
     path: '/account',
     action: 'Open Account',
   },

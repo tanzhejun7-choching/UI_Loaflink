@@ -85,7 +85,7 @@ export function saveProfile(data) {
     checkEmailAvailable(email);
     account.email = email;
   }
-  for (const field of ['profile_picture', 'display_name', 'pronouns', 'first_name', 'last_name',
+  for (const field of ['first_name', 'last_name',
     'birthday', 'nationality', 'bio', 'phone_number', 'website', 'location']) {
     account[field] = data.get(field)?.trim() || '';
   }

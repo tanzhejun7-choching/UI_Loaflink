@@ -2628,3 +2628,11 @@ td {
 .history-count-summary span { font-size: .78rem; font-weight: 600; opacity: .82; }
 
 .history-count-summary > div { flex-direction: row-reverse; }
+
+.profile-account { max-width: 960px; }
+.profile-account form { gap: 18px; }
+.profile-header { padding: 4px 2px 18px; }
+.profile-header h2 { font-size: 1.6rem; }
+.profile-section { padding: 20px 22px; background: color-mix(in srgb, var(--paper) 88%, var(--cream)); }
+.profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+@media (max-width: 620px) { .profile-grid { grid-template-columns: 1fr; } }

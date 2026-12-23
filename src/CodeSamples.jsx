@@ -1,5 +1,4 @@
 import React from 'react';
-import { catOutline } from './CodeDesign';
 
 import qrcode from 'qrcode-generator';
 import JsBarcode from 'jsbarcode';
@@ -48,9 +47,6 @@ export const SavedCode = React.memo(function SavedCode({ item }) {
 const barHeights = { short: 50, standard: 68, tall: 86 };
 
 function SampleFrame({ frame, width, bottom }) {
-  if (frame === 'cat') {
-    return <path d={catOutline(width, bottom)} fill="none" stroke="currentColor" strokeWidth=".8" />;
-  }
   if (frame === 'border') {
     return <rect x="1" y="1" width={width - 2} height={bottom - 1} rx="2"
       fill="none" stroke="currentColor" strokeWidth=".8" />;
