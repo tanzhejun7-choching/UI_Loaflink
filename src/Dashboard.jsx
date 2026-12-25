@@ -1,11 +1,20 @@
 import React, { useState } from "react";
-import { changeItem, useHistoryItems } from "./localDemo";
+import { changeItem, deleteItems, useHistoryItems } from "./localDemo";
 import { SavedCode, downloadCode } from "./CodeSamples";
 import { kinds } from "./resources";
 import { download } from "./sheets";
 
 const formats = { url: "Short links", qrcode: "QR codes", barcode: "Barcodes" };
 const number = new Intl.NumberFormat();
+function ActionIcon({ name }) {
+  const paths = {
+    copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></>,
+    download: <><path d="M12 3v12m-5-5 5 5 5-5" /><path d="M4 17v4h16v-4" /></>,
+    deactivate: <><circle cx="12" cy="12" r="9" /><path d="M6 18 18 6" /></>,
+    delete: <><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6" /><path d="M10 10v6m4-6v6" /></>,
+  };
+  return <svg className="history-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
 const formatText = (label) =>
   label.replace(/^[A-Z](?=[a-z])/, (initial) => initial.toLowerCase());
 
@@ -196,6 +205,15 @@ export function History({ createLoaf, format, result, openBulk }) {
     setNotice(`${item.title} ${message}`);
   }
 
+  function deleteSelected(ids) {
+    if (!ids.length || !window.confirm(`Delete ${ids.length} selected ${ids.length === 1 ? "item" : "items"}? This cannot be undone.`)) return;
+    try {
+      deleteItems(ids);
+      setSelected(current => current.filter(id => !ids.includes(id)));
+      setNotice(`${ids.length} ${ids.length === 1 ? "item" : "items"} deleted.`);
+    } catch (err) { setNotice(err.message); }
+  }
+
   async function copyItem(item) {
     const text = item.design.copyFormat === 'title-link' && item.design.title
       ? item.title + ' ' + item.address : item.address;
@@ -229,18 +247,18 @@ export function History({ createLoaf, format, result, openBulk }) {
       </div>
       <div className="actions">
         {!item.archived_at && <>
-          {isLink ? <button type="button" className="primary" onClick={() => copyItem(item)}>Copy link</button>
+          {isLink ? <button type="button" className="primary" onClick={() => copyItem(item)}><ActionIcon name="copy" />Copy link</button>
             : <button type="button" className="primary" onClick={event =>
-              downloadCode(event.currentTarget.closest("article").querySelector("svg"), item.type + "-" + item.id)}>Download SVG</button>}
+              downloadCode(event.currentTarget.closest("article").querySelector("svg"), item.type + "-" + item.id)}><ActionIcon name="download" />Download SVG</button>}
         </>}
         {item.archived_at ? (
           <button type="button" onClick={() => updateItem(item, { archived_at: null }, "was restored.")}>Restore</button>
         ) : (
           <>
             <button type="button" onClick={() => updateItem(item, { is_active: !item.is_active }, item.is_active ? "was deactivated." : "was activated.")}>
-              {item.is_active ? "Deactivate" : "Activate"}
+              {item.is_active ? <ActionIcon name="deactivate" /> : "✓"}{item.is_active ? "Deactivate" : "Activate"}
             </button>
-            <button type="button" onClick={() => updateItem(item, { archived_at: new Date().toISOString() }, "was archived.")}>Archive</button>
+            <button type="button" onClick={() => deleteSelected([item.id])}><ActionIcon name="delete" />Delete</button>
           </>
         )}
       </div>
@@ -315,40 +333,44 @@ export function History({ createLoaf, format, result, openBulk }) {
         </div>
         <p className="history-preview-note">{rows.length} saved · {type === "url" ? "Local links work only in this browser." : "Codes open the original URL directly. Scans are not tracked."}</p>
         <div className="history-toolbar-row">
-          <div className="history-view-toggle">
-            <button type="button" aria-pressed={historyView === "single"} onClick={() => { setHistoryView("single"); setSelectedBatch(null); }}>Single creations</button>
-            <button type="button" aria-pressed={historyView === "batches"} onClick={() => { setHistoryView("batches"); setSelectedBatch(null); }}>Upload batches</button>
-            <button type="button" aria-pressed={historyView === "all"} onClick={() => { setHistoryView("all"); setSelectedBatch(null); }}>All items</button>
+          <div className="history-view-controls">
+            <span className="history-toolbar-label">View</span>
+            <div className="history-view-toggle">
+              <button type="button" aria-pressed={historyView === "single"} onClick={() => { setHistoryView("single"); setSelectedBatch(null); }}>Single creations</button>
+              <button type="button" aria-pressed={historyView === "batches"} onClick={() => { setHistoryView("batches"); setSelectedBatch(null); }}>Upload batches</button>
+              <button type="button" aria-pressed={historyView === "all"} onClick={() => { setHistoryView("all"); setSelectedBatch(null); }}>All items</button>
+            </div>
           </div>
-          <div className="history-count-summary" aria-label="History totals">
-            {historyView === "single" ? <div><strong>{singleItems.length}</strong><span>Total single creations</span></div> : <>
-              {historyView === "batches" ? <>
-                <div><strong>{batches.length}</strong><span>Total upload batches</span></div>
-                <div><strong>{rows.filter(item => item.batchIds?.length).length}</strong><span>Total items uploaded</span></div>
-              </> : <>
-                <div><strong>{batches.length}</strong><span>Total batches</span></div>
-                <div><strong>{rows.filter(item => item.batchIds?.length).length}</strong><span>Total items uploaded</span></div>
-                <div><strong>{singleItems.length}</strong><span>Total single creations</span></div>
+          <div className="history-totals" aria-label="History totals">
+            <span className="history-toolbar-label">Totals</span>
+            <div className="history-count-summary">
+              {historyView === "single" ? <div><strong>{singleItems.length}</strong><span>Single creations</span></div> : <>
+                <div><strong>{batches.length}</strong><span>Batches</span></div>
+                <div><strong>{rows.filter(item => item.batchIds?.length).length}</strong><span>Items uploaded</span></div>
+                {historyView === "all" && <div><strong>{singleItems.length}</strong><span>Single creations</span></div>}
               </>}
-            </>}
+            </div>
           </div>
         </div>
-        {historyView === "batches" && <>{selectedBatch ? <button type="button" className="history-back" onClick={() => setSelectedBatch(null)}>← All upload batches</button> : <div className="history-batches">{batches.map(batch => <button key={batch.id} type="button" className="history-batch" onClick={() => setSelectedBatch(batch.id)}><strong>{batchLabels.get(batch.id)}</strong><span>Bulk upload</span><span>{batch.items.length} {formats[type].toLowerCase()}</span></button>)}{!batches.length && <p>No bulk uploads recorded yet.</p>}</div>}</>}
-        {historyView === "all" && selected.length > 0 && <div className="history-bulk-download">
-          {type === "url" ? <>
-            <button type="button" onClick={async () => {
-              const links = rows.filter(item => selected.includes(item.id)).map(item => item.address);
-              try { await navigator.clipboard.writeText(links.join("\n")); setNotice(`${links.length} links copied to clipboard.`); }
-              catch { setNotice("Clipboard access is unavailable. Download the CSV to share these links."); }
-            }}>Copy selected links ({selected.length})</button>
-            <button type="button" onClick={() => {
-              const csv = ["title,short_link,destination,status", ...rows.filter(item => selected.includes(item.id)).map(item => [item.title, item.address, item.url, item.is_active ? "Active" : "Inactive"].map(value => '"' + String(value ?? '').replaceAll('"', '""') + '"').join(','))].join("\r\n");
-              download(new Blob(['\uFEFF', csv], { type: "text/csv;charset=utf-8" }), "loaflink-short-links.csv");
-            }}>Download selected CSV</button>
-          </> : <button type="button" onClick={() => {
+        {selected.length > 0 && <div className="history-bulk-download">
+          {type === "url" ? <button type="button" onClick={async () => {
+            const links = rows.filter(item => selected.includes(item.id)).map(item => item.address);
+            try { await navigator.clipboard.writeText(links.join("\n")); setNotice(`${links.length} links copied to clipboard.`); }
+            catch { setNotice("Clipboard access is unavailable. Download the CSV to share these links."); }
+          }}><ActionIcon name="copy" />Copy selected links ({selected.length})</button> : <button type="button" onClick={() => {
             selected.forEach(id => { const item = rows.find(row => row.id === id); const svg = document.querySelector(`[data-history-id="${id}"] svg`); if (item && svg) downloadCode(svg, item.type + '-' + item.id); });
-          }}>Download selected ({selected.length})</button>}
+          }}><ActionIcon name="download" />Download selected ({selected.length})</button>}
+          {type === "url" && <button type="button" onClick={() => {
+            const csv = ["title,short_link,destination,status", ...rows.filter(item => selected.includes(item.id)).map(item => [item.title, item.address, item.url, item.is_active ? "Active" : "Inactive"].map(value => '"' + String(value ?? '').replaceAll('"', '""') + '"').join(','))].join("\r\n");
+            download(new Blob(['\uFEFF', csv], { type: "text/csv;charset=utf-8" }), "loaflink-short-links.csv");
+          }}><ActionIcon name="download" />Download selected CSV</button>}
+          <button type="button" onClick={() => {
+            try { selected.forEach(id => changeItem(id, { is_active: false })); setNotice(`${selected.length} items deactivated.`); }
+            catch (err) { setNotice(err.message); }
+          }}><ActionIcon name="deactivate" />Deactivate selected ({selected.length})</button>
+          <button type="button" onClick={() => deleteSelected(selected)}><ActionIcon name="delete" />Delete selected ({selected.length})</button>
         </div>}
+        {historyView === "batches" && <>{selectedBatch ? <button type="button" className="history-back" onClick={() => setSelectedBatch(null)}>← All upload batches</button> : <div className="history-batches">{batches.map(batch => <button key={batch.id} type="button" className="history-batch" onClick={() => setSelectedBatch(batch.id)}><strong>{batchLabels.get(batch.id)}</strong><span>Bulk upload</span><span>{batch.items.length} {formats[type].toLowerCase()}</span></button>)}{!batches.length && <p>No bulk uploads recorded yet.</p>}</div>}</>}
         <div role="status" className="history-notice">{notice}</div>
         {(historyView === "all" || historyView === "single" || (historyView === "batches" && selectedBatch)) && (historyView === "all" ? rows : historyView === "single" ? singleItems : batchItems).length > 0 && <div className="history-list">
           {(historyView === "all" ? rows : historyView === "single" ? singleItems : batchItems).slice(0, limit).map(renderItem)}
