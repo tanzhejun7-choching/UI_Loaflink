@@ -42,6 +42,10 @@ export function changeItem(id, changes) {
   }
   save(items.map(entry => entry.id === id ? next : entry));
 }
+export function deleteItems(ids) {
+  const owned = new Set(ids);
+  save(items.filter(item => item.owner !== currentId() || !owned.has(item.id)));
+}
 
 export function destination(input) {
   const value = input.trim();
