@@ -19,7 +19,7 @@ export const qrGroups = [
 
 export const barcodeGroups = [
   ['height', 'Bar height', [['short', 'Short'], ['standard', 'Standard'], ['tall', 'Tall']]],
-  ...sharedGroups,
+  ...sharedGroups.filter(([key]) => key !== 'caption'),
 ];
 
 export const captionArrow = 'M-9 5.2V2.5m-1.15 1.15L-9 2.5l1.15 1.15';

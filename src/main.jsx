@@ -540,13 +540,13 @@ function App() {
           createLoaf={type => navigate(creationPaths[type].single)} />}
         {page === "Analytics" && signedIn && (
           <div className="analytics-workspace">
-            <AnalyticsNavigation view={analytics.view} follow={follow} />
             <div className="analytics-main">
               <Analytics
                 key={analytics.view}
                 view={analytics.view}
                 selection={analytics.selection}
                 inspect={inspect}
+                follow={follow}
               />
             </div>
           </div>
