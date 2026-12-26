@@ -24,7 +24,7 @@ function ShortLinkOptions({ options, onChange, batch, paste }) {
         aria-describedby={noteId} onChange={event => onChange('title', event.target.value)} />
     </label>
     <p id={noteId} className="share-title-note">
-      {batch ? 'Used for rows without a title.' : 'Helps you recognize this link in history.'}
+      {batch ? 'Used for rows without a title.' : 'Helps you recognize this link in My Loaves.'}
     </p>
     <div className="share-address-fields">
       <label className="share-field">
@@ -33,7 +33,7 @@ function ShortLinkOptions({ options, onChange, batch, paste }) {
           spellCheck={false} onChange={event => onChange('domain', event.target.value)} />
       </label>
       <label className="share-field">
-        Path Style
+        Link ending
         <select value={options.pathStyle} onChange={event => onChange('pathStyle', event.target.value)}>
           <option value="automatic">Auto-generated</option>
           <option value="title">From link title</option>
