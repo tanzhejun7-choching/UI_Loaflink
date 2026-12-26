@@ -7,7 +7,7 @@ export const codeColors = [
 
 const sharedGroups = [
   ['color', 'Ink color', codeColors.map(([name, hex]) => [hex, name])],
-  ['frame', 'Frame', [['none', 'None'], ['border', 'Outline']]],
+  ['frame', 'Frame', [['none', 'None'], ['border', 'Outline'], ['cat', 'Meow']]],
   ['caption', 'Scan me', [['none', 'None'], ['text', 'Plain text'], ['pill', 'Pill'], ['arrow', 'With arrow']]],
 ];
 
@@ -32,7 +32,9 @@ export function FrameThumbnail({ variant }) {
   if (variant === 'none') return <CaptionThumbnail variant="none" />;
   return <svg viewBox="0 0 38 38" width="48" height="48" aria-hidden="true">
     <g transform="translate(4.5 1)" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round">
-      <rect x="1" y="1" width="27" height="34" rx="2" />
+      {variant === 'cat'
+        ? <path d={catOutline(29, 33)} />
+        : <rect x="1" y="1" width="27" height="34" rx="2" />}
     </g>
   </svg>;
 }

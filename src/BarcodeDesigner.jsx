@@ -42,10 +42,9 @@ export function BarcodeDesigner({ batch = false, style, setStyle, value }) {
           </div>
         </fieldset>)}
       </div>
-      {!batch && <p className="share-title-note barcode-caption-example">For example: “Scan me”.</p>}
       <label className="barcode-caption-label">
         Custom caption
-        <input type="text" maxLength="20" value={customText} onChange={changeText}
+        <input type="text" maxLength="20" placeholder="Scan me" value={customText} onChange={changeText}
           aria-describedby={id + '-caption-note'} />
       </label>
       <p id={id + '-caption-note'} className="share-title-note">Text shown on the barcode image.</p>

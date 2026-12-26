@@ -50,8 +50,21 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
         <section className="panel account profile-account">
           <form onSubmit={submit}>
             <div className="profile-header">
+              {profileData.profile_picture ? (
+                <img
+                  className="profile-avatar-image"
+                  src={profileData.profile_picture}
+                  alt=""
+                />
+              ) : (
+                <div className="profile-avatar" aria-hidden="true">
+                  {(profileData.display_name || profileData.username || "L")
+                    .slice(0, 1)
+                    .toUpperCase()}
+                </div>
+              )}
               <div>
-                <h2>{profileData.username}</h2>
+                <h2>{profileData.display_name || profileData.username}</h2>
                 <p>
                   @{profileData.username} · {profileData.provider ? "Google demo" : "Local test account"}
                 </p>
@@ -88,6 +101,16 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
                     defaultValue={profileData.email}
                   />
                 </label>
+                <label className="profile-wide">
+                  Profile picture URL
+                  <span className="optional-label">Optional</span>
+                  <input
+                    name="profile_picture"
+                    type="url"
+                    placeholder="https://…"
+                    defaultValue={profileData.profile_picture || ""}
+                  />
+                </label>
               </div>
             </fieldset>
 
@@ -97,6 +120,23 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
                 Optional — only share what you want.
               </p>
               <div className="profile-grid">
+                <label>
+                  Display name<span className="optional-label">Optional</span>
+                  <input
+                    name="display_name"
+                    maxLength="80"
+                    defaultValue={profileData.display_name || ""}
+                  />
+                </label>
+                <label>
+                  Pronouns<span className="optional-label">Optional</span>
+                  <input
+                    name="pronouns"
+                    maxLength="40"
+                    placeholder="e.g. she/her"
+                    defaultValue={profileData.pronouns || ""}
+                  />
+                </label>
                 <label>
                   First name<span className="optional-label">Optional</span>
                   <input
