@@ -313,24 +313,10 @@ export function History({ createLoaf, format, result, openBulk }) {
           </div>
         </div>
         <p className="history-preview-note">{rows.length} saved · {type === "url" ? "Local links work only in this browser." : "Codes open the original URL directly. Scans are not tracked."}</p>
-        <div className="history-toolbar-row">
-          <div className="history-view-toggle">
-            <button type="button" aria-pressed={historyView === "single"} onClick={() => { setHistoryView("single"); setSelectedBatch(null); }}>Single creations</button>
-            <button type="button" aria-pressed={historyView === "batches"} onClick={() => { setHistoryView("batches"); setSelectedBatch(null); }}>Upload batches</button>
-            <button type="button" aria-pressed={historyView === "all"} onClick={() => { setHistoryView("all"); setSelectedBatch(null); }}>All items</button>
-          </div>
-          <div className="history-count-summary" aria-label="History totals">
-            {historyView === "single" ? <div><strong>{singleItems.length}</strong><span>Total single creations</span></div> : <>
-              {historyView === "batches" ? <>
-                <div><strong>{batches.length}</strong><span>Total upload batches</span></div>
-                <div><strong>{rows.filter(item => item.batchIds?.length).length}</strong><span>Total items uploaded</span></div>
-              </> : <>
-                <div><strong>{batches.length}</strong><span>Total batches</span></div>
-                <div><strong>{rows.filter(item => item.batchIds?.length).length}</strong><span>Total items uploaded</span></div>
-                <div><strong>{singleItems.length}</strong><span>Total single creations</span></div>
-              </>}
-            </>}
-          </div>
+        <div className="history-view-toggle">
+          <button type="button" aria-pressed={historyView === "single"} onClick={() => { setHistoryView("single"); setSelectedBatch(null); }}>Single creations</button>
+          <button type="button" aria-pressed={historyView === "batches"} onClick={() => { setHistoryView("batches"); setSelectedBatch(null); }}>Upload batches</button>
+          <button type="button" aria-pressed={historyView === "all"} onClick={() => { setHistoryView("all"); setSelectedBatch(null); }}>All items</button>
         </div>
         {historyView === "batches" && <>{selectedBatch ? <button type="button" className="history-back" onClick={() => setSelectedBatch(null)}>← All upload batches</button> : <div className="history-batches">{batches.map(batch => <button key={batch.id} type="button" className="history-batch" onClick={() => setSelectedBatch(batch.id)}><strong>{batchLabels.get(batch.id)}</strong><span>Bulk upload</span><span>{batch.items.length} {formats[type].toLowerCase()}</span></button>)}{!batches.length && <p>No bulk uploads recorded yet.</p>}</div>}</>}
         {historyView === "all" && selected.length > 0 && <div className="history-bulk-download">
