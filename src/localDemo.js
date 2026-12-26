@@ -160,7 +160,7 @@ export function findDuplicates(type, rows) {
   return { matches, repeats, hasMultiple, similar, variants, byRow };
 }
 
-export function createItem(type, input, options = {}, decision, batchId) {
+export function createItem(type, input, options = {}, decision) {
   const request = draft(type, input, options);
   const { url, pathStyle } = request;
   const target = new URL(url);
@@ -182,8 +182,7 @@ export function createItem(type, input, options = {}, decision, batchId) {
   if (existing && !decision?.exact.has(existing.id)) {
     // Older previews could save several identical active codes. Keep the newest on confirmation.
     if (matches.length > 1 && decision) save(deactivateMatches(existing));
-    if (batchId) save(items.map(item => item.id === existing.id ? { ...item, batchIds: [...new Set([...(item.batchIds || []), batchId])] } : item));
-    return { item: { ...existing, ...(batchId ? { batchIds: [...new Set([...(existing.batchIds || []), batchId])] } : {}) }, reused: true };
+    return { item: existing, reused: true };
   }
   let code = '';
   if (type === 'url') {
@@ -199,7 +198,7 @@ export function createItem(type, input, options = {}, decision, batchId) {
     }
   }
   const item = {
-    ...request, id: randomCode() + randomCode(), title, code, ...(batchId ? { batchIds: [batchId] } : {}),
+    ...request, id: randomCode() + randomCode(), title, code,
     address: code ? location.origin + '/#/l/' + code : target.href,
     count: 0, is_active: true,
     created_at: new Date().toISOString(), archived_at: null,

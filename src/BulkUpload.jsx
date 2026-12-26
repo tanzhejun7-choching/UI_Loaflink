@@ -29,7 +29,6 @@ export function BulkUpload({ format, showHistory }) {
   const [pastedUrls, setPastedUrls] = useState('');
   const [share, setShare] = useState(defaultShareOptions);
   const [style, setStyle] = useState(() => designDefaults(format));
-  const [skipMatches, setSkipMatches] = useState(true);
   const job = useJob(format);
   const history = useHistoryItems();
   const stage = job ? job.running ? 2 : 3 : review ? 1 : 0;
@@ -208,14 +207,9 @@ export function BulkUpload({ format, showHistory }) {
           {latest && <button className="primary" type="button" onClick={() => showHistory(latest.item, latest.reused)}>View history</button>}
           <button type="button" onClick={() => exportResults(rows)}>Download results CSV</button>
         </>}
-        {!results && <>
-        {matchCounts.size > 0 && <label className="bulk-skip-matches"><input type="checkbox" checked={skipMatches} onChange={event => setSkipMatches(event.target.checked)} /> Skip existing items</label>}
-        <button type="button" className="primary" disabled={!ready || (skipMatches && ready <= [...matchCounts.values()].reduce((sum, n) => sum + n, 0))} onClick={() => {
-          const toCreate = skipMatches ? rows.filter(row => !row.error && !row.match?.existing && !row.match?.firstRow) : rows;
-          checkDuplicates(format, toCreate, decision => startJob(format, toCreate, decision), true);
-        }}>
+        {!results && <button type="button" className="primary" disabled={!ready} onClick={() => checkDuplicates(format, rows, decision => startJob(format, rows, decision), true)}>
           {matchCounts.size ? 'Review matches' : 'Create ' + ready + ' ' + (ready === 1 ? outputName.slice(0, -1) : outputName)}
-        </button></>}
+        </button>}
         <p className="bulk-preview-note">{results ? 'Completed items are saved in this browser.' : 'Rows with errors will be skipped.'}</p>
       </div>
     </section>}

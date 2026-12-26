@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { changeItem, useHistoryItems } from "./localDemo";
 import { SavedCode, downloadCode } from "./CodeSamples";
 import { kinds } from "./resources";
-import { download } from "./sheets";
 
 const formats = { url: "Short links", qrcode: "QR codes", barcode: "Barcodes" };
 const number = new Intl.NumberFormat();
@@ -157,25 +156,8 @@ export function History({ createLoaf, format, result, openBulk }) {
   const items = useHistoryItems();
   const [limit, setLimit] = useState(12);
   const [notice, setNotice] = useState("");
-  const [selected, setSelected] = useState([]);
-  const [historyView, setHistoryView] = useState("batches");
-  const [selectedBatch, setSelectedBatch] = useState(null);
   const kind = kinds[type];
   const rows = items.filter(item => item.type === type && !item.archived_at);
-  const batches = [...new Set(rows.flatMap(item => item.batchIds || []))].map(id => ({ id, items: rows.filter(item => item.batchIds?.includes(id)) }))
-    .sort((a, b) => b.items[0].created_at.localeCompare(a.items[0].created_at));
-  const batchOccurrences = new Map();
-  const batchLabels = new Map();
-  [...batches].reverse().forEach(batch => {
-    const date = new Date(batch.items[0].created_at);
-    const day = [date.getFullYear(), date.getMonth(), date.getDate()].join('-');
-    const occurrence = (batchOccurrences.get(day) || 0) + 1;
-    batchOccurrences.set(day, occurrence);
-    const dateCode = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
-    batchLabels.set(batch.id, `BATCH-${dateCode}-${String(occurrence).padStart(2, '0')}`);
-  });
-  const batchItems = selectedBatch ? rows.filter(item => item.batchIds?.includes(selectedBatch)) : rows;
-  const singleItems = rows.filter(item => !item.batchIds?.length);
   const archive = items.filter(item => item.archived_at && (!format || item.type === format))
     .sort((first, second) => {
       const difference = Date.parse(first[archiveSort]) - Date.parse(second[archiveSort]);
@@ -210,8 +192,7 @@ export function History({ createLoaf, format, result, openBulk }) {
 
     const isLink = item.type === "url";
     const highlight = result?.id === item.id;
-    return <article key={item.id} className="history-item" data-history-id={item.id} data-highlight={highlight}>
-      {!item.archived_at && <label className="history-select"><input type="checkbox" checked={selected.includes(item.id)} onChange={event => setSelected(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} /> Select</label>}
+    return <article key={item.id} className="history-item" data-highlight={highlight}>
       {!isLink && <div className="history-symbol"><SavedCode item={item} /></div>}
       <div className="history-info">
         {highlight && <strong className="demo-result">{result.reused ? "Already saved" : "Created"}</strong>}
@@ -313,36 +294,17 @@ export function History({ createLoaf, format, result, openBulk }) {
           </div>
         </div>
         <p className="history-preview-note">{rows.length} saved · {type === "url" ? "Local links work only in this browser." : "Codes open the original URL directly. Scans are not tracked."}</p>
-        <div className="history-view-toggle">
-          <button type="button" aria-pressed={historyView === "single"} onClick={() => { setHistoryView("single"); setSelectedBatch(null); }}>Single creations</button>
-          <button type="button" aria-pressed={historyView === "batches"} onClick={() => { setHistoryView("batches"); setSelectedBatch(null); }}>Upload batches</button>
-          <button type="button" aria-pressed={historyView === "all"} onClick={() => { setHistoryView("all"); setSelectedBatch(null); }}>All items</button>
-        </div>
-        {historyView === "batches" && <>{selectedBatch ? <button type="button" className="history-back" onClick={() => setSelectedBatch(null)}>← All upload batches</button> : <div className="history-batches">{batches.map(batch => <button key={batch.id} type="button" className="history-batch" onClick={() => setSelectedBatch(batch.id)}><strong>{batchLabels.get(batch.id)}</strong><span>Bulk upload</span><span>{batch.items.length} {formats[type].toLowerCase()}</span></button>)}{!batches.length && <p>No bulk uploads recorded yet.</p>}</div>}</>}
-        {historyView === "all" && selected.length > 0 && <div className="history-bulk-download">
-          {type === "url" ? <>
-            <button type="button" onClick={async () => {
-              const links = rows.filter(item => selected.includes(item.id)).map(item => item.address);
-              try { await navigator.clipboard.writeText(links.join("\n")); setNotice(`${links.length} links copied to clipboard.`); }
-              catch { setNotice("Clipboard access is unavailable. Download the CSV to share these links."); }
-            }}>Copy selected links ({selected.length})</button>
-            <button type="button" onClick={() => {
-              const csv = ["title,short_link,destination,status", ...rows.filter(item => selected.includes(item.id)).map(item => [item.title, item.address, item.url, item.is_active ? "Active" : "Inactive"].map(value => '"' + String(value ?? '').replaceAll('"', '""') + '"').join(','))].join("\r\n");
-              download(new Blob(['\uFEFF', csv], { type: "text/csv;charset=utf-8" }), "loaflink-short-links.csv");
-            }}>Download selected CSV</button>
-          </> : <button type="button" onClick={() => {
-            selected.forEach(id => { const item = rows.find(row => row.id === id); const svg = document.querySelector(`[data-history-id="${id}"] svg`); if (item && svg) downloadCode(svg, item.type + '-' + item.id); });
-          }}>Download selected ({selected.length})</button>}
-        </div>}
         <div role="status" className="history-notice">{notice}</div>
-        {(historyView === "all" || historyView === "single" || (historyView === "batches" && selectedBatch)) && (historyView === "all" ? rows : historyView === "single" ? singleItems : batchItems).length > 0 && <div className="history-list">
-          {(historyView === "all" ? rows : historyView === "single" ? singleItems : batchItems).slice(0, limit).map(renderItem)}
-          {rows.length > limit && <button onClick={() => setLimit(limit + 12)}>Show more</button>}
-        </div>}
-        {historyView === "single" && singleItems.length === 0 && <p>No single creations yet.</p>}
-        {historyView === "all" && rows.length === 0 && <EmptyWorkspace mascot="cat-takebreak" matchHomePalette
-          title="No saved items in this format." action={format ? `Create ${kind.label}` : "New loaf"}
-          onAction={() => createLoaf(type)} />}
+        {rows.length ? <div className="history-list">{rows.slice(0, limit).map(renderItem)}
+          {rows.length > limit && <button onClick={() => setLimit(limit + 12)}>Show more</button>}</div> : (
+          <EmptyWorkspace
+            mascot="cat-takebreak"
+            matchHomePalette
+            title="No saved items in this format."
+            action={format ? `Create ${kind.label}` : "New loaf"}
+            onAction={() => createLoaf(type)}
+          />
+        )}
         <details className="history-archive">
           <summary>Archived <span>({archive.length})</span></summary>
           <p>Restore an item to bring it back to its list. Downloaded codes still open the original URL.</p>
