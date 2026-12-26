@@ -253,10 +253,10 @@ export function History({ createLoaf, format, result, openBulk }) {
         description={format ? `Manage your saved ${formats[type].toLowerCase()}.` : "All your links and codes in one place."}
       >
         <div className="demo-history-actions">
+          <button type="button" onClick={() => openBulk(type)}>Bulk Upload</button>
           <button className="primary" type="button" onClick={() => createLoaf(type)}>
             {format ? `Create ${kind.label}` : "＋ New loaf"}
           </button>
-          <button type="button" onClick={() => openBulk(type)}>Bulk Upload</button>
         </div>
       </PageHeading>
       <section
