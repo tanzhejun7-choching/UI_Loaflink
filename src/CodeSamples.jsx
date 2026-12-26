@@ -103,8 +103,7 @@ export function BarcodeSample({ style, customText, value = 'https://example.com'
   const inset = style.frame === 'none' ? 10 : 18;
   const width = barcodeModules + inset * 2;
   const frameBottom = height + 34;
-  const showCaption = style.caption !== 'none' && Boolean(customText?.trim());
-  const totalHeight = frameBottom + (showCaption ? 42 : 1);
+  const totalHeight = frameBottom + (style.caption === 'none' ? 1 : 42);
 
   return <svg viewBox={`0 0 ${width} ${totalHeight}`} role="img" aria-label="Code 128 barcode"
     className="code-style-sample barcode-style-sample" style={{ color: style.color }}>
@@ -115,8 +114,8 @@ export function BarcodeSample({ style, customText, value = 'https://example.com'
       {sampleBars.map(([x, width]) => <rect key={x} x={x} width={width} height={height} />)}
     </g>
     <g transform={`translate(${width / 2} ${frameBottom}) scale(4)`}>
-      {showCaption && <SampleCaption variant={style.caption} label={customText.trim()} center={0} bottom={0}
-        maxWidth={(width - 32) / 4} />}
+      <SampleCaption variant={style.caption} label={customText.trim() || 'SCAN ME'} center={0} bottom={0}
+        maxWidth={(width - 32) / 4} />
     </g>
   </svg>;
 }

@@ -28,12 +28,11 @@ function EmptyWorkspace({
   onAction,
   mascot,
   matchHomePalette = false,
-  className = "",
   imageWidth = 1254,
   imageHeight = 1254,
 }) {
   return (
-    <div className={`workspace-empty ${className}`}>
+    <div className="workspace-empty">
       <img
         className={matchHomePalette ? "mascot-home-tones" : undefined}
         src={`/assets/${mascot.endsWith(".png") ? mascot : mascot + ".png"}`}
@@ -623,7 +622,8 @@ const analyticsIcons = {
 
 export function AnalyticsNavigation({ view, follow }) {
   return (
-    <nav className="analytics-nav" aria-label="Analytics sections">
+    <aside className="analytics-sidebar">
+      <nav aria-label="Analytics sections">
         {Object.entries(analyticsPaths).map(([key, path]) => (
           <a
             key={key}
@@ -647,11 +647,12 @@ export function AnalyticsNavigation({ view, follow }) {
             {key === "overview" ? "Overview" : formats[key]}
           </a>
         ))}
-    </nav>
+      </nav>
+    </aside>
   );
 }
 
-export function Analytics({ view = "overview", selection, inspect, follow }) {
+export function Analytics({ view = "overview", selection, inspect }) {
   const [range, setRange] = useState(() => lastDays(7));
   const [preset, setPreset] = useState(7);
   const [dates, setDates] = useState({ start: range.start, end: range.end });
@@ -713,7 +714,6 @@ export function Analytics({ view = "overview", selection, inspect, follow }) {
         }
         description="Small links. Big journeys."
       >
-        <AnalyticsNavigation view={view} follow={follow} />
         {selection && (
           <button onClick={() => inspect(null)}>
             {sectionType
@@ -783,7 +783,6 @@ export function Analytics({ view = "overview", selection, inspect, follow }) {
         <section className="panel analytics-card">
           <EmptyWorkspace
             mascot="cat-analytics-chart"
-            className="analytics-empty"
             matchHomePalette
             imageWidth={1312}
             imageHeight={1199}

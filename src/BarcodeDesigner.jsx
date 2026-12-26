@@ -8,7 +8,7 @@ export function BarcodeDesigner({ batch = false, style, setStyle, value }) {
   function changeText(event) {
     const text = event.target.value;
     setStyle(current => ({ ...current, customText: text,
-      caption: text.trim() ? 'text' : 'none' }));
+      caption: text.trim() && current.caption === 'none' ? 'text' : current.caption }));
   }
 
   return <section className="qr-designer barcode-designer" aria-labelledby={id + '-title'}>
@@ -41,15 +41,14 @@ export function BarcodeDesigner({ batch = false, style, setStyle, value }) {
             })}
           </div>
         </fieldset>)}
-        <div className="barcode-caption-control">
-          <label className="barcode-caption-label">
-            Custom caption
-            <input type="text" maxLength="20" value={customText} onChange={changeText}
-              aria-describedby={id + '-caption-note'} />
-          </label>
-          <p id={id + '-caption-note'} className="share-title-note">For example: “Scan me”. Text shown on the barcode image.</p>
-        </div>
       </div>
+      {!batch && <p className="share-title-note barcode-caption-example">For example: “Scan me”.</p>}
+      <label className="barcode-caption-label">
+        Custom caption
+        <input type="text" maxLength="20" value={customText} onChange={changeText}
+          aria-describedby={id + '-caption-note'} />
+      </label>
+      <p id={id + '-caption-note'} className="share-title-note">Text shown on the barcode image.</p>
     </div>
     <div className="qr-preview">
       <h3>{batch ? 'Sample preview' : 'Preview'}</h3>
