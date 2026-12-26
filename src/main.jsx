@@ -208,6 +208,12 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
             Username
             <input required name="username" maxLength={50} autoComplete="username" />
           </label>
+          {register && (
+            <label>
+              Email <small>(Optional · Cannot be changed once saved)</small>
+              <input name="email" type="email" autoComplete="email" />
+            </label>
+          )}
           <label>
             Password
             <input required name="password" type="password"
