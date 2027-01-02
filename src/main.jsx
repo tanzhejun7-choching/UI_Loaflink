@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
-import { authenticate, currentAccount, googleDemo, saveProfile, signOut, startSession } from "./localAuth";
+import { authenticate, currentAccount, currentId, googleSession, loadGoogleProfile, logoutGoogle, saveProfile, signOut, startGoogleSession, startSession, updateGoogleProfile } from "./localAuth";
+import { GoogleSignIn } from "./GoogleSignIn";
 import { useDuplicatePrompt } from "./DuplicatePrompt";
 import { resetJobs } from "./batch";
 import { claimPreviewItems, createItem, resolveLocalLink } from "./localDemo";
@@ -30,8 +31,8 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
     try {
       const data = new FormData(form);
       if (profileData) {
-        onSave(saveProfile(data));
-        setMessage("Profile saved in this browser.");
+        onSave(profileData.provider === 'google' ? await updateGoogleProfile(data, profileData) : saveProfile(data));
+        setMessage(profileData.provider === 'google' ? "Profile saved." : "Profile saved in this browser.");
       } else {
         const account = await authenticate(data, register);
         if (form.isConnected) onLogin(account);
@@ -53,7 +54,7 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
               <div>
                 <h2>{profileData.username}</h2>
                 <p>
-                  @{profileData.username} · {profileData.provider ? "Google demo" : "Local test account"}
+                  @{profileData.username} · {profileData.provider ? "Google account" : "Local test account"}
                 </p>
                 {profileData.is_verified && (
                   <span className="profile-status">Verified account</span>
@@ -80,7 +81,7 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
                   Email <small>(Cannot be changed once saved)</small>
                   <input
                     key={profileData.email}
-                    readOnly={Boolean(profileData.email)}
+                    readOnly={profileData.provider === 'google' || Boolean(profileData.email)}
                     name="email"
                     type="email"
                     autoComplete="email"
@@ -179,7 +180,7 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
               </div>
             </fieldset>
 
-            <p className="profile-notice">{message || "Changes are saved only in this browser."}</p>
+            <p className="profile-notice">{message || (profileData.provider === 'google' ? "Changes are saved to your account." : "Changes are saved only in this browser.")}</p>
             <div className="profile-actions">
               <button className="primary" type="submit" disabled={busy}>
                 Save profile
@@ -220,18 +221,7 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
             {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
           </button>
         </form>
-        <div className="google-sign-in">
-          <div className="sign-in-divider">or</div>
-          <button className="google-button" type="button" disabled={busy}
-            onClick={() => {
-              try { onLogin(googleDemo()); }
-              catch (error) { setMessage(error.message); }
-            }}>
-            <img src="/assets/google-g.png" alt="" width="18" height="18" />
-            Continue with Google (demo)
-          </button>
-          <p className="test-note">Uses a sample account. No connection to Google.</p>
-        </div>
+        <GoogleSignIn onLogin={onLogin} />
         <button type="button" className="text-button" onClick={switchMode}>
           {register ? "Already have an account? Sign in" : "Create an account"}
         </button>
@@ -326,6 +316,7 @@ function App() {
     new URLSearchParams(window.location.search).has("signup"),
   );
   const [account, setAccount] = useState(currentAccount);
+  const [logoutError, setLogoutError] = useState("");
   const signedIn = Boolean(account);
   const [result, setResult] = useState(null);
   const next = new URLSearchParams(window.location.search).get("next");
@@ -341,6 +332,14 @@ function App() {
   const pathname = path.split(/[?#]/, 1)[0].replace(/\/+$/, "");
   const creation = creationPages[pathname];
   const historyType = historyPages[pathname];
+
+  useEffect(() => {
+    if (!googleSession()) return;
+    let active = true;
+    loadGoogleProfile().then(profile => { if (active) setAccount(profile); })
+      .catch(() => { if (active) setLogoutError('Could not refresh your profile. Please check your connection or sign in again.'); });
+    return () => { active = false; };
+  }, []);
 
   function readLocation() {
     setResult(null);
@@ -383,14 +382,26 @@ function App() {
     );
   }
 
-  function login(profile) {
-    claimPreviewItems(profile.id);
-    startSession(profile.id);
+  async function login(value) {
+    const google = Boolean(value.access_token && value.user);
+    if (google) startGoogleSession(value);
+    else startSession(value.id);
+    const profile = currentAccount();
+    claimPreviewItems(currentId());
     setAccount(profile);
+    setLogoutError("");
     navigate(next && isWorkspacePath(next) ? next : "/workspace", false, true);
+    if (google) {
+      try { setAccount(await loadGoogleProfile()); }
+      catch { setLogoutError('Could not refresh your profile. Please check your connection or sign in again.'); }
+    }
   }
 
-  function logout() {
+  async function logout() {
+    if (googleSession()) {
+      try { await logoutGoogle(); }
+      catch { setLogoutError('Could not sign out from the server. Please check your connection and try again.'); return; }
+    }
     resetJobs();
     signOut();
     setAccount(null);
@@ -519,6 +530,7 @@ function App() {
         className={creation && signedIn ? "home" : interiorClass}
         id="main-content"
       >
+        {logoutError && <p className="auth-error" role="alert">{logoutError}</p>}
         {creation && signedIn && (
           <Create createSingle={createSingle} showHistory={showHistory} key={creation.type} type={creation.type} bulk={creation.bulk} initialDraft={creationDraft}
             onModeChange={(event, path) => follow(event, path, true)} />
