@@ -791,6 +791,13 @@ main {
 .google-sign-in {
   margin: 12px 0;
 }
+.google-button-frame {
+  width: 100%;
+  height: 50px;
+}
+.google-button-render {
+  transform-origin: top left;
+}
 .sign-in-button,
 .google-button {
   width: 100%;

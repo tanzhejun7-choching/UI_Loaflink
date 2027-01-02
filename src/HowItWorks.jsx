@@ -53,7 +53,7 @@ const features = [
 ];
 
 const questions = [
-  ['How do test accounts work?', 'Sign up with a username and a test password, or choose Continue with Google (demo) for a sample account. Each account has its own history in this browser. Sign out from Account. Clearing site data removes local accounts and their links.'],
+  ['How do accounts work?', 'Sign up with a username and test password for a local account, or use Google to sign in through the server. History remains in this browser. Sign out from Account. Clearing site data removes local accounts and their links.'],
   ['What do the short-link options do?', 'Link title names a link in My Loaves and can be included when sharing. Link ending lets you preview an automatic ending, one based on the title or destination, or a custom ending. The designer shows an example address.'],
   ['What should I put in a bulk upload template?', 'Download the CSV or Excel template under Upload file. Keep the headers and start on row 2. Fill in original_url for each row. Leave other cells blank to use the batch settings, or fill them to set values for individual rows. If you choose custom endings, give each custom short link a unique custom_path.'],
   ['What happens if I upload a URL I’ve used before?', 'Review rows shows active matches for the selected format. Reuse an exact match or replace it. If the settings differ, you can keep both versions when their short link endings are unique. Repeated rows share one result. Download the results CSV to see each address and why a row was reused.'],
