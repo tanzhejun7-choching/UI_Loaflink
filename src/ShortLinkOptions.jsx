@@ -20,7 +20,7 @@ function ShortLinkOptions({ options, onChange, batch, paste }) {
     <h2>{batch ? 'Customize batch short links' : 'Customize your short link'}</h2>
     <label className="share-field link-title-field">
       {batch ? 'Default link title (optional)' : 'Link title (optional)'}
-      <input value={options.title} maxLength={80} placeholder="e.g. My Website"
+      <input value={options.title} maxLength={64} placeholder="e.g. My Website"
         aria-describedby={noteId} onChange={event => onChange('title', event.target.value)} />
     </label>
     <p id={noteId} className="share-title-note">
@@ -28,7 +28,7 @@ function ShortLinkOptions({ options, onChange, batch, paste }) {
     </p>
     <div className="share-address-fields">
       <label className="share-field">
-        Preview domain
+        Custom domain
         <input value={options.domain} maxLength={253} placeholder="loaf.link" autoCapitalize="none"
           spellCheck={false} onChange={event => onChange('domain', event.target.value)} />
       </label>
@@ -51,7 +51,7 @@ function ShortLinkOptions({ options, onChange, batch, paste }) {
       <input value={options.customPath} maxLength={64} placeholder="e.g. my-website" autoCapitalize="none"
         spellCheck={false} onChange={event => onChange('customPath', event.target.value)} />
     </label>)}
-    <p className="share-address-note">The domain is for preview only. Demo links open in this browser.</p>
+    <p className="share-address-note">Custom domains must be configured to route to LoafLink.</p>
   </div>;
 }
 

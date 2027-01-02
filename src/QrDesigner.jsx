@@ -36,7 +36,7 @@ export function QrDesigner({ batch = false, style, setStyle, value }) {
     <div className="qr-preview">
       <h3>{batch ? 'Sample preview' : 'Preview'}</h3>
       <QrSample style={style} value={value} />
-      <p className="code-sample-note">{value ? 'Encodes your destination URL.' : 'Style sample using a fixed example URL.'}</p>
+      <p className="code-sample-note">Preview only. The saved QR image encodes a tracking link; currently the server applies the color but not the other design settings.</p>
     </div>
   </section>;
 }

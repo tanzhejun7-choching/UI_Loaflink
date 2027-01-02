@@ -54,7 +54,7 @@ export function BarcodeDesigner({ batch = false, style, setStyle, value }) {
     <div className="qr-preview">
       <h3>{batch ? 'Sample preview' : 'Preview'}</h3>
       <BarcodeSample style={style} value={value} customText={customText} />
-      <p className="code-sample-note">{value ? 'Encodes your destination URL.' : 'Style sample using a fixed example URL.'}</p>
+      <p className="code-sample-note">Preview only. The saved barcode image encodes a tracking link.</p>
     </div>
   </section>;
 }

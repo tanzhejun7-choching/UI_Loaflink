@@ -2721,3 +2721,19 @@ td {
   .history-view-controls, .history-totals { align-items: flex-start; flex-direction: column; gap: 5px; }
   .history-toolbar-row .history-view-toggle { flex-wrap: wrap; }
 }
+.resource-detail-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem; background: #0008; }
+.resource-detail { max-width: 800px; width: 100%; max-height: 90vh; overflow: auto; }
+.history-url-label { font-weight: 700; color: var(--cocoa); margin-right: .3em; }
+.resource-detail-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.resource-detail-header h2 { margin: 0; }
+.resource-detail-card { align-items: flex-start; flex-wrap: wrap; }
+.resource-detail-card .history-info { flex: 1 1 100%; }
+.resource-detail-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 20px 0 0; border-top: 1px solid var(--line, #eccbb9); }
+.resource-detail-fields > div { display: grid; grid-template-columns: minmax(95px, 40%) minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line, #eccbb9); }
+.resource-detail-fields dt { color: var(--cocoa); opacity: .8; }
+.resource-detail-fields dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.resource-detail-card .actions { margin-left: auto; }
+@media (max-width: 600px) {
+  .resource-detail-fields { grid-template-columns: 1fr; }
+  .resource-detail-header { align-items: flex-start; }
+}

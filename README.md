@@ -1,42 +1,41 @@
 # LoafLink UI
 
-Standalone React and Vite frontend for creating short links, QR codes, and barcodes. Includes Google authentication, local test accounts, history, duplicate review, bulk processing, and interactive browser extension and Zapier demos.
+React and Vite frontend for the LoafLink FastAPI backend. Account authentication, profile editing, and individual short links, QR codes and barcodes use the backend. Bulk upload, integrations and analytics remain browser demos; their results are not backend history.
 
-## Run locally
+Use Node.js 20.19+ on the 20.x line or Node.js 22.12+.
 
-Use Node.js 20.19+ on the 20.x line or Node.js 22.12+ and npm.
+## Local setup
+
+1. Start the FastAPI project at `/Users/zheju/VS Code/LoafLink_api` on `http://localhost:8000` with its PostgreSQL database and configuration. Follow its `loaflink-api.md` and install `fastapi/requirements.txt` in the backend Python environment. For example, from its `fastapi` directory run `uvicorn loaflink_api.main:app --reload --host 127.0.0.1 --port 8000`.
+2. For Google sign-in set the backend `GOOGLE_CLIENT_ID` to the same web client ID as the UI, `LOAFLINK_COOKIE_SECURE=false` for local HTTP, and `LOAFLINK_FRONTEND_ORIGINS=http://localhost:5173`. Follow the backend documentation for database migrations: its refresh session and PNG storage migrations are required for existing databases. The backend documentation references migration files that may need to be obtained from the backend maintainers if absent from the checkout. Restart the backend after changing configuration.
+3. In Google Cloud, add `http://localhost:5173` under the web OAuth client's Authorized JavaScript origins. Configure its consent screen and, if it is in testing mode, add test users.
+4. In this UI project, create `.env.local` from `.env.example` if needed and set `VITE_GOOGLE_CLIENT_ID` to that web client ID. Do not put a client secret in a Vite variable. Restart Vite when changing environment variables.
+5. Run:
 
 ```sh
 npm ci
 npm run dev -- --host localhost --port 5173 --strictPort
 ```
 
-Open [LoafLink](http://localhost:5173). Local username and password accounts remain available for testing.
+Open http://localhost:5173. If port 5173 is already in use, check whether the existing server is serving this project before starting another.
 
-## Google sign-in
+Vite proxies `/api/*` to `http://localhost:8000` and rewrites the refresh cookie path from `/auth` to `/api/auth`. All browser API requests include credentials. Use the same hostname (`localhost`) consistently: `127.0.0.1` is a different cookie host. Google access tokens refresh using the HttpOnly cookie before expiry or after a 401; password sessions use their backend-issued lifetime. Access tokens and the profile are stored in tab-scoped session storage, accessible to JavaScript. A Google session can be restored from the refresh cookie.
 
-- Create a Google OAuth Web application client, configure its consent screen and add `http://localhost:5173` to Authorized JavaScript origins. Add test users if the consent screen is in testing mode.
-- Copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID` to the web client ID. Restart Vite after changing environment variables. The client ID is public; never put a client secret in a Vite environment variable.
-- Run the backend at `http://localhost:8000`. Vite proxies `/api/*` to it, so `/api/auth/google` reaches `/auth/google` without backend CORS configuration. For production, configure `VITE_API_BASE_URL` and provide a matching reverse proxy or backend CORS policy; the Vite development proxy does not apply to production.
-- The backend must validate Google ID tokens (including signature, issuer, audience and expiry), issue LoafLink access tokens, and implement `POST /auth/google`, `GET` and `PUT /users/my-profile`, and `POST /auth/logout`. Authenticated requests use the LoafLink bearer token.
-- The access token and returned profile are stored in tab-scoped session storage. They are accessible to JavaScript; use a hardened cookie-based session if stronger protection from token theft via XSS is required. The server revokes the session on sign-out.
+The Vite proxy only runs in development. Production requires a reverse proxy with equivalent API routing and cookie-path handling, or a properly configured same-site API origin and CORS/CSRF policy. Set `VITE_API_BASE_URL` as needed and `VITE_PUBLIC_API_ORIGIN` to the origin serving the QR/barcode redirect URLs. Never expose a client secret in frontend code.
 
-## Build and preview
+## Test
 
 ```sh
 npm run build
-npm run preview
+node --test tests/api.test.mjs
 ```
 
-## Demo data
+With both servers running, sign up or sign in, update and reload your profile, create each resource type, inspect its detail and image, and delete a QR code, barcode, or your own custom short link. The backend only permits deletion of custom short links by their original creator; automatic short links cannot be deleted. Test Google refresh by allowing an access token to expire (or using a short test TTL on a test backend), reloading, and checking that the account remains signed in; then sign out and confirm the session is revoked.
 
-- Local username accounts and integrations are simulated. Google sign-in requires the backend and Google client configuration above. Analytics uses sample data.
-- Local accounts, connections, and generated items live in browser storage for the current origin. Keep using the same hostname and port to see previous results. Use test data only.
-- Local short links work only in the browser and origin that created them. Downloaded codes encode the original URL directly.
-- To start a separate history without changing accounts, set `VITE_DEMO_HISTORY_RUN` to a new name in `.env.development.local` and restart Vite.
+QR images currently render the selected color but not all saved designer options. The frontend preview is illustrative. Barcode and QR images returned by the backend encode tracking URLs.
 
 ## Project files
 
-- `src/` contains React components, styles, and local demo logic.
-- `public/` contains images and downloadable CSV and Excel templates.
-- `design/` contains the brand and interface references.
+- `src/` contains the React frontend and API client.
+- `public/` contains images and downloadable templates.
+- `design/` contains brand and interface references.

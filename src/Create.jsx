@@ -69,10 +69,10 @@ export function Create({ createSingle, type, bulk, onModeChange, initialDraft, s
   const options = type === 'url' ? share : style;
   const value = !validate(type, target.trim(), options) ? new URL(destination(target)).href : undefined;
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     try {
-      createSingle(type, target, options);
+      await createSingle(type, target, options);
     } catch (err) { setError(err.message); }
   }
 
@@ -113,7 +113,7 @@ export function Create({ createSingle, type, bulk, onModeChange, initialDraft, s
             <p id="destination-example" className="destination-example">
               Example: https://example.com/my-page
             </p>
-            <p id="creation-preview-note" className="destination-example">{type === 'url' ? 'Demo links work only in this browser.' : 'Saved in this browser. Scanning opens the original URL.'}</p>
+            <p id="creation-preview-note" className="destination-example">{type === 'url' ? 'Your link is saved to your account.' : 'Saved to your account. Scans use the tracking link.'}</p>
             {error && <p className="demo-error" role="alert">{error}</p>}
             {type === 'url' && <ShortLinkDesigner options={share}
               onChange={(key, value) => setShare(current => ({ ...current, [key]: value }))} />}
@@ -122,7 +122,7 @@ export function Create({ createSingle, type, bulk, onModeChange, initialDraft, s
           {type === 'barcode' && <BarcodeDesigner {...{style, setStyle, value}} />}
         </div>
         <div hidden={!bulk}>
-          <BulkUpload format={type} showHistory={showHistory} />
+          <p className="destination-example">Bulk upload is a local demo and does not create backend records.</p><BulkUpload format={type} showHistory={showHistory} />
         </div>
       </div>
     </div>

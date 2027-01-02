@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+test('authentication refresh and resource requests follow the backend contract', async () => {
+  const storage = new Map();
+  globalThis.sessionStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) };
+  globalThis.window = new EventTarget();
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url, ...options });
+    if (url.endsWith('/auth/google')) return Response.json({ access_token: 'old', expires_in: 1, user: { user_id: 7, username: 'test' } });
+    if (url.endsWith('/auth/token')) return Response.json({ access_token: 'password-token', expires_in: 3600 });
+    if (url.endsWith('/users/register')) return Response.json({ message: 'registered' }, { status: 201 });
+    if (url.endsWith('/auth/refresh')) return Response.json({ access_token: 'fresh', expires_in: 1800 });
+    if (url.endsWith('/users/my-profile') && options.method === 'PUT') return Response.json({ user_id: 7, username: 'test' });
+    if (url.endsWith('/qr-codes/create')) return Response.json({ qrcode_id: 9 });
+    if (url.endsWith('/qr-codes/9/image')) return new Response(new Blob(['png'], { type: 'image/png' }));
+    if (url.endsWith('/auth/logout')) return new Response(null, { status: 204 });
+    if (url.endsWith('/short-urls/all/detail?page=2&limit=20')) return Response.json({ items: [], page: 2, limit: 20, total: 20 });
+    if (url.endsWith('/short-urls/42/detail')) return Response.json({ short_url_id: 42 });
+    if (url.endsWith('/barcode/68/delete')) return Response.json({ message: 'deleted' });
+    return Response.json({ user_id: 7, username: 'test' });
+  };
+  const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const auth = await vite.ssrLoadModule('/src/localAuth.js');
+    const resources = await vite.ssrLoadModule('/src/apiResources.js');
+    const session = await auth.authenticateGoogle('id-token');
+    auth.startGoogleSession(session);
+    await Promise.all([auth.loadGoogleProfile(), auth.apiRequest('/users/my-profile')]);
+    assert.equal(calls.filter(call => call.url.endsWith('/auth/refresh')).length, 1);
+    assert.ok(calls.every(call => call.credentials === 'include'));
+    assert.equal(calls.find(call => call.url.endsWith('/auth/google')).body, JSON.stringify({ id_token: 'id-token' }));
+    const data = new FormData(); data.set('first_name', 'Tom');
+    await auth.updateGoogleProfile(data);
+    const profile = JSON.parse(calls.find(call => call.method === 'PUT').body);
+    assert.equal(Object.keys(profile).length, 8);
+    assert.equal(profile.first_name, 'Tom');
+    assert.equal(profile.birthday, null);
+    await resources.createResource('qrcode', 'https://example.com', { pattern: 'dot', color: '#007c70' });
+    const request = calls.find(call => call.url.endsWith('/qr-codes/create'));
+    assert.equal(request.headers.Authorization, 'Bearer fresh');
+    assert.equal(JSON.parse(request.body).pattern, 'dot');
+    assert.equal((await resources.resourceImage('qrcode', 9)).type, 'image/png');
+    await resources.listResources('url', 2);
+    await resources.getResource('url', 42);
+    await resources.deleteResource('barcode', 68);
+    assert.equal(calls.find(call => call.url.endsWith('/barcode/68/delete')).method, 'DELETE');
+    await resources.createResource('url', 'https://example.com', { pathStyle: 'custom', customPath: 'example', copyFormat: 'link' });
+    const short = calls.find(call => call.url.endsWith('/short-urls/create'));
+    assert.equal(JSON.parse(short.body).custom_path, 'example');
+    assert.equal(JSON.parse(short.body).path_style, 'custom');
+    await auth.logoutGoogle();
+    auth.signOut();
+    assert.equal(auth.currentAccount(), null);
+    const credentials = new FormData();
+    credentials.set('username', 'test'); credentials.set('password', 'long-password');
+    const account = await auth.authenticate(credentials, true);
+    assert.equal(account.user_id, 7);
+    assert.equal(JSON.parse(calls.find(call => call.url.endsWith('/users/register')).body).username, 'test');
+    assert.equal(calls.find(call => call.url.endsWith('/auth/token')).body.get('password'), 'long-password');
+  } finally { await vite.close(); }
+});

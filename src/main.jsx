@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
-import { authenticate, currentAccount, currentId, googleSession, loadGoogleProfile, logoutGoogle, saveProfile, signOut, startGoogleSession, startSession, updateGoogleProfile } from "./localAuth";
+import { authenticate, currentAccount, googleSession, loadGoogleProfile, logoutGoogle, restoreSession, signOut, startGoogleSession, updateGoogleProfile } from "./localAuth";
+import { createResource, resourceId } from "./apiResources";
+import { ResourceHistory } from "./ResourceHistory";
 import { GoogleSignIn } from "./GoogleSignIn";
-import { useDuplicatePrompt } from "./DuplicatePrompt";
 import { resetJobs } from "./batch";
-import { claimPreviewItems, createItem, resolveLocalLink } from "./localDemo";
+import { resolveLocalLink } from "./localDemo";
 import {
   Analytics,
   AnalyticsNavigation,
   analyticsPaths,
-  History,
   MascotPalette,
 } from "./Dashboard";
 import { Home, WorkspaceHome } from "./Home";
@@ -31,8 +31,8 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
     try {
       const data = new FormData(form);
       if (profileData) {
-        onSave(profileData.provider === 'google' ? await updateGoogleProfile(data, profileData) : saveProfile(data));
-        setMessage(profileData.provider === 'google' ? "Profile saved." : "Profile saved in this browser.");
+        onSave(await updateGoogleProfile(data));
+        setMessage("Profile saved.");
       } else {
         const account = await authenticate(data, register);
         if (form.isConnected) onLogin(account);
@@ -54,7 +54,7 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
               <div>
                 <h2>{profileData.username}</h2>
                 <p>
-                  @{profileData.username} · {profileData.provider ? "Google account" : "Local test account"}
+                  @{profileData.username} · {profileData.provider === 'google' ? "Google account" : "LoafLink account"}
                 </p>
                 {profileData.is_verified && (
                   <span className="profile-status">Verified account</span>
@@ -81,7 +81,7 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
                   Email <small>(Cannot be changed once saved)</small>
                   <input
                     key={profileData.email}
-                    readOnly={profileData.provider === 'google' || Boolean(profileData.email)}
+                    readOnly
                     name="email"
                     type="email"
                     autoComplete="email"
@@ -180,7 +180,7 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
               </div>
             </fieldset>
 
-            <p className="profile-notice">{message || (profileData.provider === 'google' ? "Changes are saved to your account." : "Changes are saved only in this browser.")}</p>
+            <p className="profile-notice">{message || "Changes are saved to your account."}</p>
             <div className="profile-actions">
               <button className="primary" type="submit" disabled={busy}>
                 Save profile
@@ -203,7 +203,7 @@ function Account({ profileData, register, switchMode, onLogin, onLogout, onSave 
     <>
       <h1>{register ? "Create an account" : "Sign in"}</h1>
       <section className="panel account auth-account">
-        <p className="test-note">Local test only. Use a test password you don’t use elsewhere.</p>
+        <p className="test-note">Sign in to your LoafLink account.</p>
         <form onSubmit={submit}>
           <label>
             Username
@@ -316,6 +316,7 @@ function App() {
     new URLSearchParams(window.location.search).has("signup"),
   );
   const [account, setAccount] = useState(currentAccount);
+  const [authLoading, setAuthLoading] = useState(true);
   const [logoutError, setLogoutError] = useState("");
   const signedIn = Boolean(account);
   const [result, setResult] = useState(null);
@@ -334,11 +335,17 @@ function App() {
   const historyType = historyPages[pathname];
 
   useEffect(() => {
-    if (!googleSession()) return;
     let active = true;
-    loadGoogleProfile().then(profile => { if (active) setAccount(profile); })
-      .catch(() => { if (active) setLogoutError('Could not refresh your profile. Please check your connection or sign in again.'); });
+    restoreSession().then(profile => { if (active) setAccount(profile); })
+      .catch(error => { if (active) { if (error.status === 401) { signOut(); setAccount(null); } else setLogoutError('Could not restore your session. Please check your connection.'); } })
+      .finally(() => { if (active) setAuthLoading(false); });
     return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const expired = () => { setAccount(null); setLogoutError('Your session has expired. Please sign in again.'); };
+    window.addEventListener('loaflink:session-expired', expired);
+    return () => window.removeEventListener('loaflink:session-expired', expired);
   }, []);
 
   function readLocation() {
@@ -348,6 +355,7 @@ function App() {
   }
 
   useEffect(() => {
+    if (authLoading) return;
     const restore = () => {
       const path = currentPath();
       const destination = accessiblePath(path, signedIn);
@@ -357,7 +365,7 @@ function App() {
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [signedIn]);
+  }, [signedIn, authLoading]);
 
   function navigate(path, preserveScroll = false, allowWorkspace = signedIn) {
     const destination = accessiblePath(path, allowWorkspace);
@@ -385,9 +393,7 @@ function App() {
   async function login(value) {
     const google = Boolean(value.access_token && value.user);
     if (google) startGoogleSession(value);
-    else startSession(value.id);
     const profile = currentAccount();
-    claimPreviewItems(currentId());
     setAccount(profile);
     setLogoutError("");
     navigate(next && isWorkspacePath(next) ? next : "/workspace", false, true);
@@ -415,17 +421,14 @@ function App() {
     setResult({ id: item.id, reused });
   }
 
-  const [checkDuplicates, duplicateDialog] = useDuplicatePrompt();
-  function createSingle(type, url, options) {
-    checkDuplicates(type, [{ url, options }], decision => {
-      const { item, reused } = createItem(type, url, options, decision);
-      showHistory(item, reused);
-    });
+  async function createSingle(type, url, options) {
+    const item = await createResource(type, url, options);
+    showHistory({ type, id: resourceId(type, item) });
   }
 
-  function startCreation(draft) {
+  async function startCreation(draft) {
     if (signedIn) {
-      createSingle(draft.type, draft.target);
+      await createSingle(draft.type, draft.target);
       return;
     }
     setCreationDraft(draft);
@@ -441,6 +444,7 @@ function App() {
     : workspace
       ? "interior workspace-page"
       : "interior";
+  if (authLoading) return <main className="interior"><p>Loading your account…</p></main>;
   return (
     <>
       {workspace && (
@@ -541,12 +545,13 @@ function App() {
         {page === "Workspace" && signedIn && <WorkspaceHome follow={follow}
           draft={creationDraft} setDraft={setCreationDraft} onCreate={startCreation} />}
         {page === "Guide" && <HowItWorks follow={follow} />}
-        {page === "History" && signedIn && <History key={historyType} result={result} format={historyType}
+        {page === "History" && signedIn && <ResourceHistory key={historyType} result={result} format={historyType} account={account}
           openBulk={type => navigate(creationPaths[type].bulk)}
           createLoaf={type => navigate(creationPaths[type].single)} />}
         {page === "Analytics" && signedIn && (
           <div className="analytics-workspace">
             <div className="analytics-main">
+              <p>Analytics currently displays sample data.</p>
               <Analytics
                 key={analytics.view}
                 view={analytics.view}
@@ -567,7 +572,6 @@ function App() {
         {page === "Lost" && <Lost goHome={(event) => follow(event, "/")} />}
       </main>
       </div>
-      {duplicateDialog}
       <footer className="site-footer">
         <span>Fast, simple, paw-sitively short.</span>
       </footer>

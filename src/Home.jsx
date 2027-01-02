@@ -14,14 +14,14 @@ function QuickCreate({ follow, draft, setDraft, onCreate, showGuide = false, sho
   const { bulk } = creationPaths[type];
   const [error, setError] = useState("");
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const url = destination(target);
     if (!validUrl(url)) {
       setError("Enter a complete URL beginning with https:// or http://.");
       return;
     }
-    try { onCreate({ type, target: url }); }
+    try { await onCreate({ type, target: url }); }
     catch (err) { setError(err.message); }
   }
 

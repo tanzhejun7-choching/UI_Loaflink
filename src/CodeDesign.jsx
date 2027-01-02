@@ -13,7 +13,7 @@ const sharedGroups = [
 
 export const qrGroups = [
   ['pattern', 'Pattern', [['square', 'Squares'], ['round', 'Rounded'], ['dot', 'Dots']]],
-  ['corners', 'Corners', [['square', 'Square'], ['round', 'Rounded'], ['cat', 'Meow']]],
+  ['corners', 'Corners', [['square', 'Square'], ['round', 'Rounded']]],
   ...sharedGroups,
 ];
 
